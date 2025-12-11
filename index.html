@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gauss-Jordan Calculator & Determinant</title>
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(120deg, #a1c4fd, #c2e9fb);
+    margin: 0;
+    padding: 20px;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+    background-color: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+h1 {
+    text-align: center;
+    color: #2c3e50;
+    text-shadow: 1px 1px 2px #bdc3c7;
+}
+h2 {
+    text-align: center;
+    color: #34495e;
+    margin-top: 30px;
+}
+.controls {
+    text-align: center;
+    margin-bottom: 20px;
+}
+input[type="number"] {
+    width: 60px;
+    padding: 6px;
+    font-size: 16px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    text-align: center;
+}
+button {
+    margin: 5px;
+    padding: 10px 25px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 8px;
+    border: none;
+    background-color: #3498db;
+    color: #fff;
+    cursor: pointer;
+    transition: 0.3s;
+}
+button:hover {
+    background-color: #2980b9;
+}
+.matrix-container {
+    overflow-x: auto;
+    margin-bottom: 20px;
+}
+table {
+    border-collapse: collapse;
+    margin: auto;
+}
+td {
+    padding: 5px;
+}
+input.matrix-cell {
+    width: 60px;
+    padding: 6px;
+    font-size: 16px;
+    border-radius: 5px;
+    border: 1px solid #aaa;
+    text-align: center;
+}
+input.pivot {
+    background-color: #f39c12;
+    color: white;
+    font-weight: bold;
+    transition: 0.3s;
+}
+#result {
+    white-space: pre-wrap;
+    text-align: center;
+    background-color: #ecf0f1;
+    padding: 20px;
+    border-radius: 12px;
+    font-family: monospace;
+    font-size: 18px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Gauss-Jordan Calculator & Determinant</h1>
+<div class="controls">
+    <label>Ukuran Matriks: </label>
+    <input type="number" id="sizeInput" min="2" max="10" value="3">
+    <button onclick="createMatrix()">Buat Matriks</button>
+</div>
+<div class="matrix-container" id="matrixDiv"></div>
+<div class="controls">
+    <button onclick="solve()">Solve Sistem Linear</button>
+    <button onclick="calculateDeterminant()">Hitung Determinan</button>
+</div>
+<h2>Hasil:</h2>
+<pre id="result"></pre>
+</div>
+
+<script>
+let n = 3;
+
+function createMatrix() {
+    n = parseInt(document.getElementById('sizeInput').value);
+    const matrixDiv = document.getElementById('matrixDiv');
+    matrixDiv.innerHTML = '';
+    const table = document.createElement('table');
+    for (let i = 0; i < n; i++) {
+        const tr = document.createElement('tr');
+        for (let j = 0; j <= n; j++) { // augmented for Gauss-Jordan
+            const td = document.createElement('td');
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'matrix-cell';
+            input.id = `cell-${i}-${j}`;
+            input.value = '0';
+            td.appendChild(input);
+            tr.appendChild(td);
+        }
+        table.appendChild(tr);
+    }
+    matrixDiv.appendChild(table);
+}
+
+function getMatrix() {
+    const matrix = [];
+    for (let i = 0; i < n; i++) {
+        const row = [];
+        for (let j = 0; j <= n; j++) {
+            const val = parseFloat(document.getElementById(`cell-${i}-${j}`).value);
+            row.push(val);
+        }
+        matrix.push(row);
+    }
+    return matrix;
+}
+
+// Gauss-Jordan untuk sistem linear
+function solve() {
+    let matrix = getMatrix();
+    for (let i = 0; i < n; i++) {
+        let diag = matrix[i][i];
+        if (diag === 0) {
+            let swapped = false;
+            for (let k = i + 1; k < n; k++) {
+                if (matrix[k][i] !== 0) {
+                    [matrix[i], matrix[k]] = [matrix[k], matrix[i]];
+                    diag = matrix[i][i];
+                    swapped = true;
+                    break;
+                }
+            }
+            if (!swapped) {
+                document.getElementById('result').textContent = "Tidak ada solusi unik.";
+                return;
+            }
+        }
+
+        document.getElementById(`cell-${i}-${i}`).classList.add('pivot');
+
+        for (let j = 0; j <= n; j++) matrix[i][j] /= diag;
+
+        for (let k = 0; k < n; k++) {
+            if (k !== i) {
+                const factor = matrix[k][i];
+                for (let j = 0; j <= n; j++) matrix[k][j] -= factor * matrix[i][j];
+            }
+        }
+    }
+
+    const solution = matrix.map(row => row[n].toFixed(4));
+    let resText = "";
+    for (let i = 0; i < n; i++) resText += `x${i+1} = ${solution[i]}\n`;
+    document.getElementById('result').textContent = resText;
+}
+
+// Fungsi determinan menggunakan reduksi baris
+function calculateDeterminant() {
+    let matrix = [];
+    for (let i = 0; i < n; i++) {
+        const row = [];
+        for (let j = 0; j < n; j++) { // determinan tidak butuh kolom augmented
+            row.push(parseFloat(document.getElementById(`cell-${i}-${j}`).value));
+        }
+        matrix.push(row);
+    }
+
+    let det = 1;
+    for (let i = 0; i < n; i++) {
+        if (matrix[i][i] === 0) {
+            let swapped = false;
+            for (let k = i + 1; k < n; k++) {
+                if (matrix[k][i] !== 0) {
+                    [matrix[i], matrix[k]] = [matrix[k], matrix[i]];
+                    det *= -1; // swap mengubah tanda determinan
+                    swapped = true;
+                    break;
+                }
+            }
+            if (!swapped) {
+                det = 0;
+                break;
+            }
+        }
+
+        det *= matrix[i][i];
+        for (let k = i + 1; k < n; k++) {
+            const factor = matrix[k][i] / matrix[i][i];
+            for (let j = i; j < n; j++) {
+                matrix[k][j] -= factor * matrix[i][j];
+            }
+        }
+    }
+
+    document.getElementById('result').textContent = `Determinant: ${det.toFixed(4)}`;
+}
+
+// Load default matriks
+window.onload = () => createMatrix();
+</script>
+</body>
+</html>
